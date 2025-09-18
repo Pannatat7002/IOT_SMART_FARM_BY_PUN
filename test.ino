@@ -44,6 +44,9 @@ bool forward_done = false;
 bool backward_done = false;
 bool watering = false;   // สถานะการรดน้ำ
 int a =0;
+// เพิ่มตัวแปรสถานะ
+bool isOpening = false;
+bool isClosing = false;
 
 unsigned long lastLightCheck = 0;
 unsigned long lastSoilCheck = 0;
@@ -263,17 +266,36 @@ for (int i = 0; i < sizeof(wateringHours)/sizeof(wateringHours[0]); i++) {
     //Blynk.virtualWrite(V3, LOW);
   //}
   
-  if (lux > 38 && !forward_done) {
-    Serial.println("-> เปิดม่าน");
-    openCurtain();
-  }
-  // ถ้าแสงน้อย และยังไม่เคยหมุนปิด
-  else if (lux <= 38 && !backward_done) {
-    Serial.println("-> ปิดม่าน");
-    closeCurtain();
-  }
+// ตรรกะใหม่สำหรับการควบคุมม่าน
+    if (lux > 38 && !forward_done && !isOpening) {
+        openCurtain();
+        isOpening = true;
+    } else if (lux <= 38 && !backward_done && !isClosing) {
+        closeCurtain();
+        isClosing = true;
+    }
 
-delay(1000);
+    if (isOpening) {
+        if (digitalRead(LIMIT_FORWARD) == LOW) {
+            digitalWrite(RELAY_FORWARD, LOW);
+            forward_done = true;
+            backward_done = false;
+            isOpening = false; // รีเซ็ตสถานะ
+            Serial.println("เปิดม่านเสร็จ");
+        }
+    }
+
+    if (isClosing) {
+        if (digitalRead(LIMIT_BACKWARD) == LOW) {
+            digitalWrite(RELAY_BACKWARD, LOW);
+            backward_done = true;
+            forward_done = false;
+            isClosing = false; // รีเซ็ตสถานะ
+            Serial.println("ปิดม่านเสร็จ");
+        }
+    }
+
+// delay(1000);
 
   }
   /*if (a == 0) {
@@ -300,9 +322,9 @@ void openCurtain() {
   digitalWrite(RELAY_BACKWARD, LOW);   // ปิดถอยหลัง
   digitalWrite(RELAY_FORWARD, HIGH);   // เปิดไปข้างหน้า
 
-  while (digitalRead(RELAY_FORWARD) == HIGH) {
-    delay(50);
-  }
+  // while (digitalRead(RELAY_FORWARD) == HIGH) {
+  //   delay(50);
+  // }
 
   // หยุดมอเตอร์
   digitalWrite(RELAY_FORWARD, LOW);
@@ -315,9 +337,9 @@ void closeCurtain() {
   digitalWrite(RELAY_FORWARD, LOW);    // ปิดไปข้างหน้า
   digitalWrite(RELAY_BACKWARD, HIGH);  // เปิดถอยหลัง
 
-  while (digitalRead(RELAY_BACKWARD) == HIGH) {
-    delay(50);
-  }
+  // while (digitalRead(RELAY_BACKWARD) == HIGH) {
+  //   delay(50);
+  // }
 
   // หยุดมอเตอร์
   digitalWrite(RELAY_BACKWARD, LOW);
